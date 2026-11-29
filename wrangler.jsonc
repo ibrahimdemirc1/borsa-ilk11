@@ -19,6 +19,8 @@
     "ENTRY_OPEN": "2026-11-29T00:00:00+03:00",
     "ENTRY_CLOSE": "2026-12-31T23:59:59+03:00",
     "SEASON_END": "2027-12-31",
-    "MIN_ACCOUNT_AGE_DAYS": "30"
+    "MIN_ACCOUNT_AGE_DAYS": "30",
+    // X OAuth 2.0 Client ID (herkese açık bir kimlik; giriş adresinde zaten görünür). Client Secret gizli ayarda.
+    "AUTH_TWITTER_ID": "S1FvSXpLR3AyOFFvc2dwd1NhYjE6MTpjaQ"
   }
 }
