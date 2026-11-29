@@ -20,8 +20,8 @@ export const devLoginEnabled = () => process.env.DEV_LOGIN === "1" && process.en
 function config(): NextAuthConfig {
   const providers: Provider[] = [
     Twitter({
-      clientId: process.env.AUTH_TWITTER_ID,
-      clientSecret: process.env.AUTH_TWITTER_SECRET,
+      clientId: process.env.X_CLIENT_ID ?? process.env.AUTH_TWITTER_ID,
+      clientSecret: process.env.X_CLIENT_SECRET ?? process.env.AUTH_TWITTER_SECRET,
       // Hesap açılış tarihini de alıyoruz: yeni açılmış hesaplarla çoklu katılımı zorlaştırmak için
       userinfo: "https://api.x.com/2/users/me?user.fields=profile_image_url,created_at",
     }),

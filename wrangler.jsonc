@@ -11,7 +11,7 @@
   "observability": { "enabled": true },
   "workers_dev": true,
   "preview_urls": false,
-  // Gizli olmayan ayarlar. Gizliler (DATABASE_URL, AUTH_SECRET, AUTH_TWITTER_ID, AUTH_TWITTER_SECRET)
+  // Gizli olmayan ayarlar. Gizliler (DATABASE_URL, AUTH_SECRET, X_CLIENT_SECRET)
   // `npx wrangler secret put AD` ile girilir. Sezon tarihlerini değiştirirsen GitHub'daki Variables'ı da aynı yap.
   "vars": {
     "SITE_URL": "https://borsa-ilk11.mizan-tr.workers.dev",
@@ -20,7 +20,7 @@
     "ENTRY_CLOSE": "2026-12-31T23:59:59+03:00",
     "SEASON_END": "2027-12-31",
     "MIN_ACCOUNT_AGE_DAYS": "30",
-    // X OAuth 2.0 Client ID (herkese açık bir kimlik; giriş adresinde zaten görünür). Client Secret gizli ayarda.
-    "AUTH_TWITTER_ID": "S1FvSXpLR3AyOFFvc2dwd1NhYjE6MTpjaQ"
+    // X OAuth 2.0 Client ID (herkese açık bir kimlik; giriş adresinde zaten görünür). Client Secret gizli ayarda: X_CLIENT_SECRET.
+    "X_CLIENT_ID": "S1FvSXpLR3AyOFFvc2dwd1NhYjE6MTpjaQ"
   }
 }

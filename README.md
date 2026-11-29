@@ -73,18 +73,12 @@ npm run deploy
 > X API planları ve limitleri sık değişiyor; "Sign in with X" ve `users/me` çağrısının planında açık olduğunu kontrol et.
 
 ### 4. Canlı ayarları Cloudflare'e gir
-Her komut değeri sorar; yapıştırıp Enter'a bas:
+Gizli olmayan ayarlar (site adresi, sezon tarihleri, X Client ID) `wrangler.jsonc` içindeki `vars` bölümündedir.
+Gizliler için her komut değeri sorar; yapıştırıp Enter'a bas:
 ```bash
 npx wrangler secret put DATABASE_URL
 npx wrangler secret put AUTH_SECRET          # değer: `openssl rand -base64 32` çıktısı
-npx wrangler secret put AUTH_TWITTER_ID
-npx wrangler secret put AUTH_TWITTER_SECRET
-npx wrangler secret put SITE_URL             # ör. https://borsa-ilk11.hesabin.workers.dev
-npx wrangler secret put SEASON_NAME          # ör. 2027
-npx wrangler secret put ENTRY_OPEN           # ör. 2026-12-20T00:00:00+03:00
-npx wrangler secret put ENTRY_CLOSE          # ör. 2026-12-30T23:59:59+03:00
-npx wrangler secret put SEASON_END           # ör. 2027-12-31
-npx wrangler secret put MIN_ACCOUNT_AGE_DAYS # ör. 30
+npx wrangler secret put X_CLIENT_SECRET      # X Client Secret
 ```
 Sonra tekrar yayınla: `npm run deploy`
 
