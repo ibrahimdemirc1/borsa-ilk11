@@ -30,8 +30,10 @@ export default async function PortfolioPage({ params, searchParams }: Props) {
   const slots = slotsOf(p.formation), w = weightsOf(p.formation);
 
   const site = process.env.SITE_URL || "http://localhost:3000";
-  const text = `Borsa İlk 11 kadrom hazır ⚽📈\n\n${p.formation}: ${p.tickers.join(" ")}\n\nYıl sonunda en çok kazandıran kadro şampiyon. Sen de kur 👇`;
-  const shareUrl = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(`${site}/k/${p.username}`)}`;
+  const text = st
+    ? `Borsa İlk 11 kadrom ${monthName(st.ym)} itibarıyla ${pct(st.total)} · ${st.rank}. sıradayım ⚽📈\n\n${p.formation}: ${p.tickers.join(" ")}`
+    : `Borsa İlk 11 kadrom hazır ⚽📈\n\n${p.formation}: ${p.tickers.join(" ")}\n\nYıl sonunda en çok kazandıran kadro şampiyon. Sen de kur 👇`;
+  const pageUrl = `${site}/k/${p.username}`;
   const totalLabel = st ? (ph === "finished" ? "Sezon sonu" : `${monthName(st.ym)} · ${st.as_of}`) : null;
 
   return (
@@ -39,8 +41,10 @@ export default async function PortfolioPage({ params, searchParams }: Props) {
       {yeni && (
         <div className="panel" style={{ borderColor: "var(--gold)" }}>
           <h2>Kadron kilitlendi ✓</h2>
-          <p className="note">Şimdi X&apos;te paylaş. Tweet&apos;teki bağlantı kadro görselini otomatik kart olarak gösterecek.</p>
-          <a className="btn btn-x" href={shareUrl} target="_blank" rel="noopener noreferrer">𝕏&apos;te paylaş</a>
+          <p className="note">
+            Şimdi görselin altındaki <b>𝕏&apos;te paylaş</b> butonuna bas. Telefonda görsel tweet&apos;e ekli gelir;
+            bilgisayarda görsel panoya kopyalanır, tweet kutusuna yapıştırman yeterli.
+          </p>
         </div>
       )}
       <div className="grid">
@@ -51,7 +55,8 @@ export default async function PortfolioPage({ params, searchParams }: Props) {
             tickers={p.tickers}
             returns={st?.per_ticker}
             total={st && totalLabel ? { label: totalLabel, value: st.total } : undefined}
-            shareUrl={shareUrl}
+            shareText={text}
+            pageUrl={pageUrl}
           />
         </section>
         <aside className="panel">
