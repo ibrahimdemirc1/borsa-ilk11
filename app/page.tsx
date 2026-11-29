@@ -66,7 +66,7 @@ export default async function Home() {
         <h2>Kurallar</h2>
         <ol className="rules">
           <li><b>Herkese 1 hak:</b> X hesabınla giriş yapıp tek bir kadro kurarsın; kaydettikten sonra değiştiremezsin.</li>
-          <li><b>Kayıt dönemi 10 gün:</b> {fmtDate(S.entryOpen)} – {fmtDate(S.entryClose)} arası.</li>
+          <li><b>Kayıt dönemi:</b> {fmtDate(S.entryOpen)} – {fmtDate(S.entryClose)} arası.</li>
           <li><b>Başlangıç fiyatı:</b> Kayıtların kapandığı gün ({S.baselineDate}) ya da öncesindeki son kapanış. Herkes aynı fiyattan başlar.</li>
           <li><b>Ağırlıklar:</b> Forvet 1,5 · Orta saha 1,0 · Defans 0,8 · Kaleci 0,5 puan; payını puanı belirler.</li>
           <li><b>Getiri:</b> Temettü ve bedelsize göre düzeltilmiş kapanışlarla, al-tut. Sıralama her iş günü akşamı güncellenir, her ay sonunda o ayın tablosu kesinleşir.</li>

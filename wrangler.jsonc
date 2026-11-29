@@ -16,8 +16,8 @@
   "vars": {
     "SITE_URL": "https://borsa-ilk11.mizan-tr.workers.dev",
     "SEASON_NAME": "2027",
-    "ENTRY_OPEN": "2026-12-20T00:00:00+03:00",
-    "ENTRY_CLOSE": "2026-12-30T23:59:59+03:00",
+    "ENTRY_OPEN": "2026-11-29T00:00:00+03:00",
+    "ENTRY_CLOSE": "2026-12-31T23:59:59+03:00",
     "SEASON_END": "2027-12-31",
     "MIN_ACCOUNT_AGE_DAYS": "30"
   }
