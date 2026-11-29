@@ -1,8 +1,10 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CARD_GEOM as GEOM, FORMATIONS, ROLE_LABEL, ROLE_POINTS, project, slotsOf, weightsOf, type Role } from "@/lib/formations";
 import { TICKERS, TICKER_SET } from "@/lib/tickers";
+import { drawCard, loadFonts, toJpeg } from "@/lib/draw";
+import CardCanvas, { type CardHandle } from "./CardCanvas";
 
 const fmt = (x: number) => "%" + (x * 100).toFixed(1).replace(".", ",");
 
@@ -19,14 +21,10 @@ export default function Builder({ username }: { username: string }) {
   const weights = useMemo(() => weightsOf(formation), [formation]);
   const order = slots.map((_, i) => i).sort((a, b) => slots[b].v - slots[a].v || slots[a].u - slots[b].u);
 
-  // Önizleme görselini kısa bir gecikmeyle yenile
-  const key = `${formation}|${tickers.join(",")}`;
-  const [preview, setPreview] = useState("");
-  useEffect(() => {
-    const id = setTimeout(() => setPreview(`/api/kart?u=${encodeURIComponent(username)}&f=${formation}&t=${tickers.join(",")}`), 300);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, username]);
+  const card = useRef<CardHandle>(null);
+  // 655 seçenekli liste yalnızca tarayıcıda oluşturulur (sunucu işini hafif tutmak için)
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   function focusSlot(i: number) {
     setSel(i);
@@ -45,7 +43,16 @@ export default function Builder({ username }: { username: string }) {
     if (new Set(tickers).size !== 11) return setErr("Aynı hisseyi iki kez seçemezsin.");
     if (!confirm("Kadron kilitlenecek ve sezon boyunca değiştirilemeyecek. Emin misin?")) return;
     setBusy(true);
-    const res = await fetch("/api/portfolio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ formation, tickers }) });
+    // X kartı için seçim vurgusu olmadan temiz bir görsel çiz ve JPEG olarak gönder
+    const fd = new FormData();
+    fd.set("lineup", JSON.stringify({ formation, tickers }));
+    try {
+      await loadFonts();
+      const c = document.createElement("canvas");
+      drawCard(c, { username, formation, tickers });
+      fd.set("card", await toJpeg(c), "kart.jpg");
+    } catch { /* görsel üretilemezse kadro yine kaydedilir; kartta genel görsel görünür */ }
+    const res = await fetch("/api/portfolio", { method: "POST", body: fd });
     const j = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setErr(j.error || "Bir hata oluştu.");
@@ -58,7 +65,7 @@ export default function Builder({ username }: { username: string }) {
     <div className="grid">
       <section>
         <div className="stage">
-          {preview ? <img className="card-img" src={preview} alt="Kadro önizlemesi" width={1200} height={630} /> : <div className="card-img" style={{ aspectRatio: "1200/630", background: "#111" }} />}
+          <CardCanvas ref={card} label="Kadro önizlemesi" username={username} formation={formation} tickers={tickers} selected={sel} />
           {slots.map((s, i) => {
             const [x, y] = project(GEOM, s.u, s.v);
             return (
@@ -102,7 +109,7 @@ export default function Builder({ username }: { username: string }) {
             );
           })}
         </div>
-        <datalist id="tickers">{TICKERS.map((t) => <option key={t} value={t} />)}</datalist>
+        <datalist id="tickers">{mounted && TICKERS.map((t) => <option key={t} value={t} />)}</datalist>
         <div className="btns">
           <button type="button" className="btn btn-ghost" onClick={randomFill}>Rastgele doldur</button>
           <button type="button" className="btn btn-gold" onClick={submit} disabled={busy}>{busy ? "Kaydediliyor…" : "Kadroyu kilitle (1 hak)"}</button>

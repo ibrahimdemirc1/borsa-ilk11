@@ -1,0 +1,30 @@
+# Her iş günü 18:45 (Türkiye) fiyatları çeker ve aylık sıralamayı hesaplar.
+# Gerekenler (GitHub → Settings → Secrets and variables → Actions):
+#   Secret:   DATABASE_URL
+#   Variable: SEASON_NAME, ENTRY_OPEN, ENTRY_CLOSE, SEASON_END
+# Elle çalıştırmak: Actions sekmesi → "Günlük güncelleme" → Run workflow
+name: Günlük güncelleme
+
+on:
+  schedule:
+    - cron: "45 15 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node scripts/update.ts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SEASON_NAME: ${{ vars.SEASON_NAME }}
+          ENTRY_OPEN: ${{ vars.ENTRY_OPEN }}
+          ENTRY_CLOSE: ${{ vars.ENTRY_CLOSE }}
+          SEASON_END: ${{ vars.SEASON_END }}

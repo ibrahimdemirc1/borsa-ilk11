@@ -2,7 +2,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import postgres from "postgres";
 
-if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+for (const f of [".env.development.local", ".env.local"]) if (existsSync(f)) process.loadEnvFile(f);
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL yok (.env.local)");
 const local = /localhost|127\.0\.0\.1/.test(url);

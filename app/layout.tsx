@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { auth, signOut } from "@/auth";
-import { SEASON } from "@/lib/season";
+import { season } from "@/lib/season";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
-  title: `Borsa İlk 11 · ${SEASON.name}`,
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+  metadataBase: new URL(process.env.SITE_URL || "http://localhost:3000"),
+  title: `Borsa İlk 11 · ${season().name}`,
   description: "11 BIST hissesiyle ilk 11'ini kur, X'te paylaş, yıl sonunda en çok kazandıran kadro şampiyon olsun.",
-};
+  openGraph: { images: ["/og.png"] },
+  twitter: { card: "summary_large_image", images: ["/og.png"] },
+  };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();

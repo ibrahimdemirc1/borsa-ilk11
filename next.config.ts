@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const config: NextConfig = {
-  // Görsel üretiminde kullanılan fontlar sunucu paketine dahil edilsin
-  outputFileTracingIncludes: { "/**": ["./assets/fonts/**"] },
-  images: { remotePatterns: [{ hostname: "pbs.twimg.com" }] },
+  images: { unoptimized: true },
 };
 export default config;
+
+// `next dev` sırasında Cloudflare bağlamalarını (KV) yerelde taklit eder
+initOpenNextCloudflareForDev();

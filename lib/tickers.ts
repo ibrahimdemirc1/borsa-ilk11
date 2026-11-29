@@ -25,5 +25,9 @@ VAKBN VAKFA VAKFN VAKKO VANGD VBTYZ VERTU VERUS VESBE VESTL VEYAS VKFYO VKGYO VK
 YAPRK YATAS YAYLA YBTAS YEOTK YESIL YGGYO YGYO YIGIT YKBNK YKSLN YONGA YUNSA YYAPI YYLGD
 ZEDUR ZERGY ZGYO ZOREN ZRGYO
 `;
-export const TICKERS: string[] = RAW.trim().split(/\s+/);
+// Fiyatı Yahoo Finance'te bulunmayan kodlar (29.11.2026 kontrolü). Seçilirse getiri hesaplanamayacağı için listeden çıkarıldı.
+const NO_PRICE = new Set(
+  "ALMAD DAGHL DOBUR EFORC GRTRK IDEAS IPEKE ISKUR ITTFH KARYE KERVT KOZAA KOZAL MARKA METUR MIPAZ PEHOL QNBFB QNBFL ROYAL SELGD SNKRN TETMT UZERB YGYO".split(" "),
+);
+export const TICKERS: string[] = RAW.trim().split(/\s+/).filter((t) => !NO_PRICE.has(t));
 export const TICKER_SET = new Set(TICKERS);

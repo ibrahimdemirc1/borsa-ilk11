@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { portfolioByUsername } from "@/lib/db";
+import { latestStanding, portfolioByUsername } from "@/lib/db";
 import { ROLE_LABEL, slotsOf, weightsOf } from "@/lib/formations";
-import { pct, portfolioReturn } from "@/lib/returns";
-import { istDate, phase, SEASON } from "@/lib/season";
+import { monthName, pct, phase, season } from "@/lib/season";
+import PortfolioCard from "./PortfolioCard";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ username: string }>; searchParams: Promise<{ yeni?: string }> };
@@ -13,10 +13,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { username } = await params;
   const p = await portfolioByUsername(username);
   if (!p) return {};
-  const title = `@${p.display_username} İlk 11'i · Borsa İlk 11 ${SEASON.name}`;
+  const title = `@${p.display_username} İlk 11'i · Borsa İlk 11 ${season().name}`;
   const description = `${p.formation}: ${p.tickers.join(" ")}`;
-  // Görsel: aynı klasördeki opengraph-image.tsx otomatik eklenir
-  return { title, description, openGraph: { title, description }, twitter: { card: "summary_large_image", title, description } };
+  const images = [{ url: `/k/${p.username}/kart.jpg`, width: 1200, height: 630, alt: `@${p.display_username} kadrosu` }];
+  return { title, description, openGraph: { title, description, images }, twitter: { card: "summary_large_image", title, description, images } };
 }
 
 export default async function PortfolioPage({ params, searchParams }: Props) {
@@ -26,59 +26,62 @@ export default async function PortfolioPage({ params, searchParams }: Props) {
   if (!p) notFound();
 
   const ph = phase();
-  const started = ph === "running" || ph === "finished";
-  const asOf = [istDate(new Date()), SEASON.end].sort()[0];
-  const scored = started ? await portfolioReturn(p, asOf) : null;
+  const st = ph === "running" || ph === "finished" ? await latestStanding(p.id) : null;
   const slots = slotsOf(p.formation), w = weightsOf(p.formation);
 
-  const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const site = process.env.SITE_URL || "http://localhost:3000";
   const text = `Borsa İlk 11 kadrom hazır ⚽📈\n\n${p.formation}: ${p.tickers.join(" ")}\n\nYıl sonunda en çok kazandıran kadro şampiyon. Sen de kur 👇`;
   const shareUrl = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(`${site}/k/${p.username}`)}`;
+  const totalLabel = st ? (ph === "finished" ? "Sezon sonu" : `${monthName(st.ym)} · ${st.as_of}`) : null;
 
   return (
     <main className="wrap">
       {yeni && (
         <div className="panel" style={{ borderColor: "var(--gold)" }}>
           <h2>Kadron kilitlendi ✓</h2>
-          <p className="note">Şimdi X&apos;te paylaş. Tweet&apos;teki bağlantı bu görseli otomatik kart olarak gösterecek.</p>
+          <p className="note">Şimdi X&apos;te paylaş. Tweet&apos;teki bağlantı kadro görselini otomatik kart olarak gösterecek.</p>
           <a className="btn btn-x" href={shareUrl} target="_blank" rel="noopener noreferrer">𝕏&apos;te paylaş</a>
         </div>
       )}
       <div className="grid">
         <section>
-          <img className="card-img" src={`/k/${p.username}/kart`} alt={`@${p.display_username} kadrosu`} width={1200} height={630} />
-          <div className="btns">
-            <a className="btn btn-x" href={shareUrl} target="_blank" rel="noopener noreferrer">𝕏&apos;te paylaş</a>
-            <a className="btn btn-ghost" href={`/k/${p.username}/kart`} download={`ilk11-${p.username}.png`}>PNG indir</a>
-            <Link className="btn btn-ghost" href="/lig">Lig tablosu</Link>
-          </div>
+          <PortfolioCard
+            username={p.display_username}
+            formation={p.formation}
+            tickers={p.tickers}
+            returns={st?.per_ticker}
+            total={st && totalLabel ? { label: totalLabel, value: st.total } : undefined}
+            shareUrl={shareUrl}
+          />
         </section>
         <aside className="panel">
           <h2>
             {p.avatar_url && <img className="avatar" src={p.avatar_url} alt="" />}
             @{p.display_username} · {p.formation}
           </h2>
-          {scored && (
+          {st && (
             <div className="stats" style={{ marginBottom: 12 }}>
-              <div className="stat"><b className={scored.total >= 0 ? "up" : "down"}>{pct(scored.total)}</b><span>sezon getirisi</span></div>
+              <div className="stat"><b className={st.total >= 0 ? "up" : "down"}>{pct(st.total)}</b><span>sezon getirisi</span></div>
+              <div className="stat"><b>{st.rank}.</b><span>sıra ({monthName(st.ym)})</span></div>
             </div>
           )}
           <table>
-            <thead><tr><th>Mevki</th><th>Hisse</th><th className="num">Ağırlık</th>{scored && <th className="num">Getiri</th>}</tr></thead>
+            <thead><tr><th>Mevki</th><th>Hisse</th><th className="num">Ağırlık</th>{st && <th className="num">Getiri</th>}</tr></thead>
             <tbody>
               {slots.map((s, i) => ({ s, i })).sort((a, b) => b.s.v - a.s.v || a.s.u - b.s.u).map(({ s, i }) => {
-                const r = scored?.perTicker[i];
+                const r = st?.per_ticker[i];
                 return (
                   <tr key={i}>
                     <td>{ROLE_LABEL[s.role]}</td><td><b>{p.tickers[i]}</b></td>
                     <td className="num">%{(w[i] * 100).toFixed(1).replace(".", ",")}</td>
-                    {scored && <td className={`num ${r == null ? "" : r >= 0 ? "up" : "down"}`}>{r == null ? "—" : pct(r)}</td>}
+                    {st && <td className={`num ${r == null ? "" : r >= 0 ? "up" : "down"}`}>{r == null ? "—" : pct(r)}</td>}
                   </tr>
                 );
               })}
             </tbody>
           </table>
-          {!started && <p className="note">Getiriler kayıt dönemi bittikten sonra hesaplanmaya başlar.</p>}
+          {!st && <p className="note">Getiriler kayıt dönemi bittikten sonra, her iş günü akşamı hesaplanır.</p>}
+          <p className="note"><Link href="/lig">Lig tablosu →</Link></p>
         </aside>
       </div>
     </main>
