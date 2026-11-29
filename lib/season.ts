@@ -1,0 +1,56 @@
+// Sezon takvimi .env'den gelir. Tüm tarihler Türkiye saatiyle yazılmalı (ör. 2027-01-01T00:00:00+03:00).
+
+export type Phase = "soon" | "open" | "running" | "finished";
+
+function req(name: string, fallback: string) {
+  return process.env[name] || fallback;
+}
+
+export const SEASON = {
+  name: req("SEASON_NAME", "2027"),
+  entryOpen: new Date(req("ENTRY_OPEN", "2026-12-20T00:00:00+03:00")),
+  entryClose: new Date(req("ENTRY_CLOSE", "2026-12-30T23:59:59+03:00")),
+  /** Sezonun son günü (bu güne kadarki son kapanış yıl sonu sonucudur) */
+  end: req("SEASON_END", "2027-12-31"),
+  minAccountAgeDays: Number(req("MIN_ACCOUNT_AGE_DAYS", "30")),
+};
+
+/** Date → Türkiye takvim günü (YYYY-MM-DD) */
+export function istDate(d: Date): string {
+  return new Date(d.getTime() + 3 * 3600_000).toISOString().slice(0, 10);
+}
+
+/** Başlangıç fiyatı: kayıt kapanış günü (veya öncesindeki) son kapanış */
+export const BASELINE_DATE = istDate(SEASON.entryClose);
+
+export function phase(now = new Date()): Phase {
+  if (now < SEASON.entryOpen) return "soon";
+  if (now <= SEASON.entryClose) return "open";
+  if (istDate(now) <= SEASON.end) return "running";
+  return "finished";
+}
+
+const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+export const monthName = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+
+/** Kayıt kapanışından sonraki her ay (YYYY-MM) — bugüne ve sezon sonuna kadar */
+export function seasonMonths(now = new Date()): string[] {
+  const last = [istDate(now), SEASON.end].sort()[0].slice(0, 7);
+  const out: string[] = [];
+  let [y, m] = BASELINE_DATE.slice(0, 7).split("-").map(Number);
+  m++;
+  if (m > 12) { m = 1; y++; }
+  while (true) {
+    const ym = `${y}-${String(m).padStart(2, "0")}`;
+    if (ym > last) break;
+    out.push(ym);
+    if (++m > 12) { m = 1; y++; }
+  }
+  return out;
+}
+
+/** Ayın son günü (YYYY-MM-DD) */
+export function monthEnd(ym: string): string {
+  const [y, m] = ym.split("-").map(Number);
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+}

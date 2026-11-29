@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Borsa İlk 11 — Demo</title>
+<style>
+  :root{--gold:#e8b53a;--gold2:#ffd76a;--bg:#0b0f0c;--panel:#141a16;--line:#2a332c;--txt:#eef2ee;--mut:#9aa69c;--up:#3ccf6e;--down:#ff5a5a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{margin:0;font-size:20px;letter-spacing:.5px}
+  header h1 span{color:var(--gold)}
+  .badge{font-size:12px;padding:3px 8px;border:1px solid var(--gold);color:var(--gold);border-radius:999px}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;padding:20px 24px;max-width:1500px;margin:auto}
+  @media(max-width:1000px){main{grid-template-columns:1fr}}
+  canvas{width:100%;height:auto;border-radius:14px;display:block;cursor:pointer;box-shadow:0 10px 40px #0008}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+  .panel h2{margin:0 0 10px;font-size:15px;color:var(--gold)}
+  label{font-size:13px;color:var(--mut);display:block;margin-bottom:4px}
+  input,select{width:100%;background:#0e1310;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+  input:focus,select:focus{outline:2px solid var(--gold);border-color:transparent}
+  input:disabled,select:disabled{opacity:.55}
+  .row{display:flex;gap:10px}
+  .slot{display:grid;grid-template-columns:44px 1fr 56px;gap:8px;align-items:center;margin-bottom:6px}
+  .slot .role{font-size:11px;font-weight:700;text-align:center;border-radius:6px;padding:4px 0;background:#222b24;color:var(--mut)}
+  .slot.sel .role{background:var(--gold);color:#111}
+  .slot .w{font-size:12px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+  .slot input.bad{border-color:var(--down)}
+  button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 14px;cursor:pointer}
+  .btn-gold{background:linear-gradient(#ffd76a,#d9a028);color:#1a1405}
+  .btn-x{background:#000;color:#fff;border:1px solid #444}
+  .btn-ghost{background:transparent;color:var(--mut);border:1px solid var(--line)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .msg{font-size:13px;margin-top:8px;min-height:18px}
+  .msg.err{color:var(--down)} .msg.ok{color:var(--up)}
+  .note{font-size:12px;color:var(--mut)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--mut);font-weight:600;font-size:12px}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr.me td{background:#2a2410}
+  .up{color:var(--up)} .down{color:var(--down)}
+  .timeline{display:flex;align-items:center;gap:10px}
+  .timeline input{flex:1;padding:0}
+  .phase{font-weight:700;color:var(--gold2)}
+  .wtab{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px}
+  .wtab div{background:#0e1310;border:1px solid var(--line);border-radius:8px;padding:6px 2px}
+  .wtab b{display:block;font-size:15px;color:var(--gold2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>BORSA <span>İLK 11</span></h1>
+  <span class="badge">DEMO · veriler örnek / simülasyon</span>
+  <span class="note" id="phaseTop"></span>
+</header>
+
+<main>
+  <section>
+    <canvas id="cv" width="1200" height="820" aria-label="Kadro görseli"></canvas>
+    <div class="panel" style="margin-top:16px">
+      <h2>Demo zaman çizelgesi</h2>
+      <div class="timeline">
+        <input type="range" id="time" min="-1" max="12" value="-1" aria-label="Demo zamanı">
+        <span class="phase" id="phase"></span>
+      </div>
+      <p class="note">Gerçek sistemde bu otomatik ilerler: 10 gün kayıt → kadrolar kilitlenir → her ay sonu getiri tablosu → yıl sonu şampiyon. Getiriler burada rastgele simüle ediliyor.</p>
+    </div>
+    <div class="panel">
+      <h2 id="lbTitle">Lig tablosu</h2>
+      <div id="lb"></div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="panel">
+      <h2>1 · Kadronu kur</h2>
+      <div class="row">
+        <div style="flex:1.3"><label for="nick">X kullanıcı adın</label><input id="nick" placeholder="@kullanici" maxlength="20"></div>
+        <div style="flex:1"><label for="form">Diziliş</label>
+          <select id="form"><option>4-2-3-1</option><option>4-3-3</option><option>4-4-2</option><option>3-5-2</option></select></div>
+      </div>
+      <div style="margin-top:12px" id="slots"></div>
+      <datalist id="tickers"></datalist>
+      <div class="btns">
+        <button class="btn-ghost" id="rand">Rastgele doldur</button>
+        <button class="btn-gold" id="lock">Kadroyu kilitle (1 hak)</button>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="panel">
+      <h2>2 · Paylaş</h2>
+      <div class="btns" style="margin-top:0">
+        <button class="btn-x" id="tweet" disabled>𝕏'te paylaş</button>
+        <button class="btn-ghost" id="png">PNG indir</button>
+      </div>
+      <p class="note">Gerçek sistemde tweet'e kişisel sayfanın bağlantısı eklenir ve X bu görseli otomatik kart olarak gösterir. Demoda bağlantı örnek adrestir.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Mevki ağırlıkları</h2>
+      <div class="wtab" id="wtab"></div>
+      <p class="note">Her oyuncunun payı = mevki puanı ÷ kadrodaki toplam puan. Forvetler getiriye daha çok, kaleci daha az etki eder; bu yüzden diziliş seçimi de bir stratejidir.</p>
+    </div>
+    <button class="btn-ghost" id="reset" style="width:100%">Demoyu sıfırla</button>
+  </aside>
+</main>
+
+<script>
+// ---------- Veri ----------
+const TICKERS = ("ARDYZ CVKMD YEOTK ORZAX ASTOR PNLSN DESA AGESA AKSGY INDES GARFA BRSAN THYAO ASELS GARAN AKBNK YKBNK ISCTR HALKB VAKBN TSKB KCHOL SAHOL AGHOL ALARK ENKAI DOAS BIMAS MGROS SOKM ULKER AEFES CCOLA TABGD MAVI EREGL KRDMD TUPRS PETKM SASA HEKTS GUBRF SISE CIMSA OYAKC BTCIM FROTO TOASO OTKAR ARCLK VESTL PGSUS TAVHL TCELL TTKOM KOZAL KONTR SMRTG EUPWR GESAN ODAS AKSEN ZOREN ENJSA AYGAZ EKGYO TKFEN ISMEN MPARK LOGO KAREL NETAS BRYAT KCAER").split(" ").sort();
+const ROLE_PTS = {GK:0.5, DEF:0.8, MID:1.0, FWD:1.5};
+const ROLE_TR  = {GK:"KAL", DEF:"DEF", MID:"OS", FWD:"FOR"};
+// Satırlar üstten (hücum) alta (kaleci). v: sahadaki derinlik 0..1
+const FORMATIONS = {
+  "4-2-3-1":[["FWD",1,.10],["MID",3,.30],["MID",2,.50],["DEF",4,.70],["GK",1,.90]],
+  "4-3-3":  [["FWD",3,.12],["MID",3,.38],["DEF",4,.66],["GK",1,.90]],
+  "4-4-2":  [["FWD",2,.12],["MID",4,.38],["DEF",4,.66],["GK",1,.90]],
+  "3-5-2":  [["FWD",2,.12],["MID",5,.38],["DEF",3,.66],["GK",1,.90]],
+};
+const STORE = "ilk11_demo_v1";
+const SAMPLE_NICKS = ["@ornek_boga","@ornek_ayi","@ornek_temettu","@ornek_trader","@ornek_uzunvade","@ornek_deger"];
+
+// ---------- Durum ----------
+let state = load() || {nick:"", formation:"4-2-3-1", tickers:Array(11).fill(""), locked:false, lockedAt:null};
+let sel = 0, t = -1;
+
+function load(){ try{return JSON.parse(localStorage.getItem(STORE))}catch{return null} }
+function save(){ localStorage.setItem(STORE, JSON.stringify(state)) }
+
+// ---------- Yardımcılar ----------
+function slotsOf(formation){
+  const out=[];
+  for(const [role,n,v] of FORMATIONS[formation]){
+    const spread = n===1?0 : (n>=5?0.78:n===4?0.7:n===3?0.52:0.36);
+    for(let i=0;i<n;i++){ const u = n===1?0.5 : 0.5 - spread/2 + spread*i/(n-1); out.push({role,u,v}); }
+  }
+  return out;
+}
+function weightsOf(formation){
+  const s=slotsOf(formation), tot=s.reduce((a,x)=>a+ROLE_PTS[x.role],0);
+  return s.map(x=>ROLE_PTS[x.role]/tot);
+}
+function hash(str){let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){return()=>{seed=(seed+0x6D2B79F5)|0;let x=Math.imul(seed^seed>>>15,1|seed);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296}}
+// Hisse başına deterministik simüle aylık getiri (ort. ~%2, oynaklık ~%9)
+function monthRet(tk,m){const r=rng(hash(tk+"#"+m));const z=(r()+r()+r()+r()-2)*1.73;return 0.02+0.09*z}
+function cumTicker(tk,months){let c=1;for(let m=1;m<=months;m++)c*=1+monthRet(tk,m);return c-1}
+function cumPortfolio(p,months){
+  const w=weightsOf(p.formation);let c=1;
+  for(let m=1;m<=months;m++){let r=0;p.tickers.forEach((tk,i)=>r+=w[i]*monthRet(tk,m));c*=1+r}
+  return c-1;
+}
+const pct=x=>(x>=0?"+":"")+(x*100).toFixed(1).replace(".",",")+"%";
+
+// ---------- Çizim ----------
+const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+const PITCH={top:125,bottom:800,wTop:400,wBot:575,cx:600};
+function P(u,v){const y=PITCH.top+v*(PITCH.bottom-PITCH.top);const hw=PITCH.wTop+(PITCH.wBot-PITCH.wTop)*v;return[PITCH.cx+(u-.5)*2*hw,y]}
+function poly(pts,close){ctx.beginPath();pts.forEach((p,i)=>{const[x,y]=P(p[0],p[1]);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});if(close)ctx.closePath();ctx.stroke()}
+function rect(u0,v0,u1,v1){poly([[u0,v0],[u1,v0],[u1,v1],[u0,v1]],true)}
+function arc(cu,cv_,rx,ry,a0,a1){const pts=[];for(let i=0;i<=60;i++){const a=a0+(a1-a0)*i/60;pts.push([cu+rx*Math.cos(a),cv_+ry*Math.sin(a)])}poly(pts)}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+
+function drawBg(){
+  const g=ctx.createLinearGradient(0,0,0,cv.height);g.addColorStop(0,"#05070a");g.addColorStop(.5,"#0b1410");g.addColorStop(1,"#081008");
+  ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);
+  for(const x of [110,1090]){const rg=ctx.createRadialGradient(x,95,5,x,95,260);rg.addColorStop(0,"rgba(255,255,240,.55)");rg.addColorStop(.15,"rgba(220,230,255,.18)");rg.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=rg;ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.fillStyle="#fff";for(let i=0;i<5;i++)for(let j=0;j<2;j++){ctx.beginPath();ctx.arc(x-40+i*20,85+j*18,6,0,7);ctx.fill()}}
+  // tribün noktaları
+  const r=rng(42);for(let i=0;i<900;i++){const side=r()<.5;const x=side?r()*190:1010+r()*190;const y=230+r()*380;ctx.fillStyle=`hsla(${r()<.3?40:r()*360},${r()*60}%,${20+r()*35}%,.8)`;ctx.fillRect(x,y,2,2)}
+}
+function drawPitch(){
+  const N=12;for(let k=0;k<N;k++){const v0=k/N,v1=(k+1)/N;const a=P(0,v0),b=P(1,v0),c=P(1,v1),d=P(0,v1);
+    ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...c);ctx.lineTo(...d);ctx.closePath();ctx.fillStyle=k%2?"#2f7a2c":"#38883a";ctx.fill()}
+  // vinyet
+  const vg=ctx.createRadialGradient(600,470,200,600,470,700);vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(0,0,0,.45)");ctx.fillStyle=vg;ctx.fillRect(0,PITCH.top,cv.width,cv.height);
+  ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=3;
+  rect(0,0,1,1); poly([[0,.5],[1,.5]]);
+  const L=105,Wd=68;
+  arc(.5,.5,9.15/Wd,9.15/L,0,Math.PI*2);
+  rect(.5-20.16/Wd,0,.5+20.16/Wd,16.5/L); rect(.5-9.16/Wd,0,.5+9.16/Wd,5.5/L);
+  rect(.5-20.16/Wd,1-16.5/L,.5+20.16/Wd,1); rect(.5-9.16/Wd,1-5.5/L,.5+9.16/Wd,1);
+  arc(.5,16.5/L-0.02,9.15/Wd*.8,.035,0.15*Math.PI,0.85*Math.PI);
+  arc(.5,1-16.5/L+0.02,9.15/Wd*.8,.035,1.15*Math.PI,1.85*Math.PI);
+  const[cx,cy]=P(.5,.5);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(cx,cy,4,0,7);ctx.fill();
+}
+function drawTitle(){
+  const name=(state.nick||"@kullanici").replace(/^@?/,"").toLocaleUpperCase("tr-TR");
+  const txt=`${name} İLK 11'İ`;
+  ctx.font="900 italic 54px system-ui,-apple-system,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  let size=54;while(ctx.measureText(txt).width>860&&size>28){size-=2;ctx.font=`900 italic ${size}px system-ui,sans-serif`}
+  const g=ctx.createLinearGradient(0,25,0,85);g.addColorStop(0,"#fff3b0");g.addColorStop(.5,"#f2c445");g.addColorStop(1,"#b57d12");
+  ctx.shadowColor="rgba(0,0,0,.8)";ctx.shadowBlur=12;ctx.fillStyle=g;ctx.fillText(txt,600,55);ctx.shadowBlur=0;
+  const w=ctx.measureText(txt).width;const lg=ctx.createLinearGradient(600-w/2,0,600+w/2,0);lg.addColorStop(0,"rgba(232,181,58,0)");lg.addColorStop(.5,"#ffd76a");lg.addColorStop(1,"rgba(232,181,58,0)");
+  ctx.fillStyle=lg;ctx.fillRect(600-w/2-30,92,w+60,4);
+  ctx.font="600 16px system-ui,sans-serif";ctx.fillStyle="rgba(255,255,255,.7)";ctx.fillText(state.formation+"  ·  BORSA İLK 11",600,112);
+}
+function jersey(x,y,s,active){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.beginPath();ctx.moveTo(-17,-30);ctx.lineTo(-40,-21);ctx.lineTo(-52,2);ctx.lineTo(-37,10);ctx.lineTo(-30,0);ctx.lineTo(-30,30);ctx.lineTo(30,30);ctx.lineTo(30,0);ctx.lineTo(37,10);ctx.lineTo(52,2);ctx.lineTo(40,-21);ctx.lineTo(17,-30);ctx.quadraticCurveTo(0,-16,-17,-30);ctx.closePath();
+  const g=ctx.createLinearGradient(0,-30,0,30);g.addColorStop(0,"#2a2a2a");g.addColorStop(1,"#070707");
+  ctx.shadowColor="rgba(0,0,0,.6)";ctx.shadowBlur=14;ctx.shadowOffsetY=6;ctx.fillStyle=g;ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  ctx.lineWidth=3;ctx.strokeStyle=active?"#fff":"#e8b53a";ctx.stroke();
+  // grafik ikonu
+  ctx.fillStyle="#e8b53a";[[-14,14],[-6,9],[2,4],[10,-2]].forEach(([bx,by])=>ctx.fillRect(bx,by,6,24-by));
+  ctx.strokeStyle="#ffd76a";ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-18,8);ctx.lineTo(-6,0);ctx.lineTo(2,-2);ctx.lineTo(14,-12);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(16,-14);ctx.lineTo(8,-13);ctx.lineTo(15,-6);ctx.closePath();ctx.fillStyle="#ffd76a";ctx.fill();
+  ctx.restore();
+}
+function pill(x,y,text,s,sub){
+  ctx.font=`800 ${Math.round(24*s)}px system-ui,sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";
+  const w=Math.max(ctx.measureText(text).width+44*s,130*s),h=40*s;
+  rr(x-w/2,y-h/2,w,h,h/2);ctx.fillStyle="#0a0a0a";ctx.shadowColor="rgba(0,0,0,.7)";ctx.shadowBlur=10;ctx.fill();ctx.shadowBlur=0;
+  ctx.lineWidth=2.5;ctx.strokeStyle="#e8b53a";ctx.stroke();
+  ctx.fillStyle=text==="?"?"#888":"#fff";ctx.fillText(text,x,y+1);
+  if(sub){ctx.font=`800 ${Math.round(16*s)}px system-ui,sans-serif`;const sw=ctx.measureText(sub.t).width+16;
+    rr(x-sw/2,y+h/2+3,sw,22*s,6);ctx.fillStyle=sub.up?"#135c2c":"#6a1717";ctx.fill();ctx.fillStyle="#fff";ctx.fillText(sub.t,x,y+h/2+3+11*s)}
+}
+let hit=[];
+function draw(){
+  drawBg();drawPitch();drawTitle();
+  const s=slotsOf(state.formation), months=Math.max(0,t);hit=[];
+  s.forEach((p,i)=>{
+    const[x,y]=P(p.u,p.v);const sc=.78+.32*p.v;
+    jersey(x,y-28*sc,sc,i===sel&&!state.locked);
+    const tk=state.tickers[i];
+    const sub=(tk&&state.locked&&months>0)?(()=>{const r=cumTicker(tk,months);return{t:pct(r),up:r>=0}})():null;
+    pill(x,y+22*sc,tk||"?",sc,sub);
+    hit.push({x,y,i});
+  });
+  if(state.locked&&months>0){const r=cumPortfolio(state,months);
+    ctx.font="800 22px system-ui,sans-serif";ctx.textAlign="right";ctx.fillStyle=r>=0?"#3ccf6e":"#ff5a5a";ctx.fillText(`${months}. ay toplam: ${pct(r)}`,1180,112)}
+}
+
+// ---------- Form ----------
+const $=id=>document.getElementById(id);
+$("tickers").innerHTML=TICKERS.map(t=>`<option value="${t}">`).join("");
+function renderSlots(){
+  const s=slotsOf(state.formation),w=weightsOf(state.formation);
+  // gösterim sırası: kaleci → defans → orta → forvet
+  const order=s.map((x,i)=>i).sort((a,b)=>s[b].v-s[a].v||s[a].u-s[b].u);
+  $("slots").innerHTML=order.map(i=>`<div class="slot ${i===sel?"sel":""}" data-i="${i}">
+     <div class="role">${ROLE_TR[s[i].role]}</div>
+     <input list="tickers" data-i="${i}" value="${state.tickers[i]}" placeholder="Hisse kodu" ${editable()?"":"disabled"} aria-label="${ROLE_TR[s[i].role]} hissesi" autocomplete="off">
+     <div class="w">%${(w[i]*100).toFixed(1).replace(".",",")}</div></div>`).join("");
+  $("slots").querySelectorAll("input").forEach(inp=>{
+    inp.addEventListener("focus",()=>{sel=+inp.dataset.i;markSel();draw()});
+    inp.addEventListener("input",()=>{const v=inp.value.toLocaleUpperCase("tr-TR").replace(/İ/g,"I").trim();state.tickers[+inp.dataset.i]=TICKERS.includes(v)?v:"";inp.classList.toggle("bad",!!inp.value&&!TICKERS.includes(v));save();draw()});
+  });
+  const roles=["GK","DEF","MID","FWD"];
+  $("wtab").innerHTML=roles.map(r=>{const idx=s.findIndex(x=>x.role===r);const cnt=s.filter(x=>x.role===r).length;return`<div>${ROLE_TR[r]} ×${cnt}<b>%${(w[idx]*100).toFixed(1).replace(".",",")}</b>puan ${String(ROLE_PTS[r]).replace(".",",")}</div>`}).join("");
+}
+function markSel(){$("slots").querySelectorAll(".slot").forEach(d=>d.classList.toggle("sel",+d.dataset.i===sel))}
+function editable(){return !state.locked && t<0}
+function syncUI(){
+  $("nick").value=state.nick;$("form").value=state.formation;
+  $("nick").disabled=$("form").disabled=$("rand").disabled=$("lock").disabled=!editable();
+  $("tweet").disabled=!state.locked;
+  if(state.locked)msg("Kadron kilitlendi ✓ Bu hesabın hakkı kullanıldı.","ok");
+  else if(t>=0)msg("Kayıt dönemi kapandı — bu sezona katılamazsın.","err");
+  renderSlots();draw();
+}
+function msg(m,c){$("msg").textContent=m;$("msg").className="msg "+(c||"")}
+
+$("nick").addEventListener("input",e=>{state.nick=e.target.value.trim();save();draw()});
+$("form").addEventListener("change",e=>{state.formation=e.target.value;save();renderSlots();draw()});
+$("rand").addEventListener("click",()=>{const pool=[...TICKERS];state.tickers=state.tickers.map(()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0]);save();renderSlots();draw();msg("")});
+$("lock").addEventListener("click",()=>{
+  if(!/^@?[A-Za-z0-9_]{1,15}$/.test(state.nick))return msg("Geçerli bir X kullanıcı adı gir.","err");
+  if(state.tickers.some(x=>!x))return msg("11 mevkinin hepsine geçerli bir hisse seç.","err");
+  if(new Set(state.tickers).size!==11)return msg("Aynı hisseyi iki kez seçemezsin.","err");
+  if(!confirm("Kadro kilitlenecek ve bir daha değiştirilemeyecek. Emin misin?"))return;
+  state.nick="@"+state.nick.replace(/^@/,"");state.locked=true;state.lockedAt=new Date().toISOString();save();syncUI();renderLB();
+});
+$("tweet").addEventListener("click",()=>{
+  const nick=state.nick.replace(/^@/,"");
+  const text=`${state.nick} İLK 11'İM ⚽📈\n\n${state.formation}: ${state.tickers.join(" ")}\n\nYıl sonu en çok kazandıran kadro şampiyon! Sen de kadronu kur 👇`;
+  const url=`https://ilk11.example/k/${encodeURIComponent(nick)}`;
+  window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`,"_blank","noopener");
+});
+$("png").addEventListener("click",()=>{const a=document.createElement("a");a.download=`ilk11-${(state.nick||"kadro").replace(/^@/,"")}.png`;a.href=cv.toDataURL("image/png");a.click()});
+$("reset").addEventListener("click",()=>{if(!confirm("Demo verisi silinsin mi?"))return;localStorage.removeItem(STORE);state={nick:"",formation:"4-2-3-1",tickers:Array(11).fill(""),locked:false,lockedAt:null};t=-1;$("time").value=-1;sel=0;msg("");syncUI();renderPhase();renderLB()});
+cv.addEventListener("click",e=>{
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*cv.width/r.width,y=(e.clientY-r.top)*cv.height/r.height;
+  let best=null,bd=1e9;hit.forEach(h=>{const d=Math.hypot(h.x-x,h.y-y);if(d<bd){bd=d;best=h}});
+  if(best&&bd<80){sel=best.i;markSel();draw();const inp=$("slots").querySelector(`input[data-i="${sel}"]`);if(inp&&!inp.disabled)inp.focus()}
+});
+
+// ---------- Zaman & lig tablosu ----------
+const MONTHS=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+function renderPhase(){
+  const p=t<0?"Kayıt açık · kapanışa 10 gün":t===0?"Kayıt kapandı · başlangıç fiyatları kaydedildi":t===12?"Yıl sonu 🏆":`${MONTHS[t-1]} sonu (${t}. ay)`;
+  $("phase").textContent=p;$("phaseTop").textContent=p;
+}
+const samples=SAMPLE_NICKS.map((n,k)=>{const r=rng(hash(n));const pool=[...TICKERS];const f=Object.keys(FORMATIONS)[k%4];return{nick:n,formation:f,tickers:Array.from({length:11},()=>pool.splice(Math.floor(r()*pool.length),1)[0]),sample:true}});
+function renderLB(){
+  const months=Math.max(0,t);
+  const all=[...samples];if(state.locked)all.push({...state,me:true});
+  if(months===0){$("lbTitle").textContent="Katılımcılar";
+    $("lb").innerHTML=`<table><tr><th>Kullanıcı</th><th>Diziliş</th><th>Kadro</th></tr>${all.map(p=>`<tr class="${p.me?"me":""}"><td>${p.nick}${p.me?" (sen)":""}</td><td>${p.formation}</td><td class="note">${p.tickers.join(" ")}</td></tr>`).join("")}</table>
+    <p class="note">${t<0?"Kayıt kapanınca getiriler hesaplanmaya başlar. Zaman çizelgesini ilerlet.":"Getiriler bu andaki kapanış fiyatlarına göre ölçülecek."} Örnek kullanıcılar sahte veridir.</p>`;return}
+  const rows=all.map(p=>({...p,r:cumPortfolio(p,months),m:cumPortfolio(p,months)-cumPortfolio(p,months-1)})).sort((a,b)=>b.r-a.r);
+  $("lbTitle").textContent=months===12?"🏆 Yıl sonu sıralaması":`Lig tablosu · ${MONTHS[months-1]} sonu`;
+  $("lb").innerHTML=`<table><tr><th>#</th><th>Kullanıcı</th><th>Diziliş</th><th class="num">Bu ay*</th><th class="num">Toplam</th></tr>${rows.map((p,i)=>`<tr class="${p.me?"me":""}"><td>${i===0&&months===12?"🏆":i+1}</td><td>${p.nick}${p.me?" (sen)":""}</td><td>${p.formation}</td><td class="num ${p.m>=0?"up":"down"}">${pct(p.m)}</td><td class="num ${p.r>=0?"up":"down"}"><b>${pct(p.r)}</b></td></tr>`).join("")}</table>
+  <p class="note">* Bu ay sütunu toplam getirideki değişimdir (puan farkı). Örnek kullanıcılar ve getiriler simülasyondur.</p>`;
+}
+$("time").addEventListener("input",e=>{t=+e.target.value;renderPhase();syncUI();renderLB()});
+
+renderPhase();syncUI();renderLB();
+</script>
+</body>
+</html>

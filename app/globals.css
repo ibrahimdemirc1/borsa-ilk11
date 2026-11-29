@@ -1,0 +1,57 @@
+:root{--gold:#e8b53a;--gold2:#ffd76a;--bg:#0b0f0c;--panel:#141a16;--line:#2a332c;--txt:#eef2ee;--mut:#9aa69c;--up:#3ccf6e;--down:#ff5a5a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--gold2)}
+.nav{display:flex;align-items:center;gap:18px;padding:14px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.nav .brand{font-weight:900;font-size:19px;letter-spacing:.5px;color:var(--txt);text-decoration:none}
+.nav .brand span{color:var(--gold)}
+.nav a.link{color:var(--mut);text-decoration:none;font-weight:600}
+.nav a.link:hover{color:var(--txt)}
+.nav .sp{flex:1}
+.wrap{max-width:1240px;margin:0 auto;padding:24px}
+.hero h1{font-size:34px;margin:0 0 6px;font-weight:900}
+.hero h1 span{color:var(--gold)}
+.hero p{color:var(--mut);margin:0 0 16px;max-width:760px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+.panel h2{margin:0 0 12px;font-size:16px;color:var(--gold)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+.card-img{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 10px 40px #0008}
+.stage{position:relative}
+.stage button.hit{position:absolute;transform:translate(-50%,-50%);width:10%;height:15%;background:transparent;border:2px solid transparent;border-radius:12px;cursor:pointer;padding:0}
+.stage button.hit:hover,.stage button.hit.sel{border-color:#fff}
+label{font-size:13px;color:var(--mut);display:block;margin-bottom:4px}
+input,select{width:100%;background:#0e1310;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+input:focus,select:focus{outline:2px solid var(--gold);border-color:transparent}
+.slot{display:grid;grid-template-columns:44px 1fr 58px;gap:8px;align-items:center;margin-bottom:6px}
+.slot .role{font-size:11px;font-weight:700;text-align:center;border-radius:6px;padding:4px 0;background:#222b24;color:var(--mut)}
+.slot.sel .role{background:var(--gold);color:#111}
+.slot .w{font-size:12px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.slot input.bad{border-color:var(--down)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 16px;cursor:pointer;text-decoration:none}
+.btn-gold{background:linear-gradient(#ffd76a,#d9a028);color:#1a1405}
+.btn-x{background:#000;color:#fff;border:1px solid #555}
+.btn-ghost{background:transparent;color:var(--mut);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.msg{font-size:14px;margin-top:10px}
+.err{color:var(--down)} .ok{color:var(--up)}
+.note{font-size:13px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mut);font-weight:600;font-size:12px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.me td{background:#2a2410}
+.up{color:var(--up)} .down{color:var(--down)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs a{padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--mut);text-decoration:none;font-size:13px;font-weight:600}
+.tabs a.on{background:var(--gold);color:#111;border-color:var(--gold)}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{background:#0e1310;border:1px solid var(--line);border-radius:12px;padding:10px 16px;min-width:140px}
+.stat b{display:block;font-size:22px;color:var(--gold2);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--mut)}
+.wtab{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px}
+.wtab div{background:#0e1310;border:1px solid var(--line);border-radius:8px;padding:6px 2px}
+.wtab b{display:block;font-size:15px;color:var(--gold2)}
+ol.rules{margin:0;padding-left:20px;color:var(--mut)} ol.rules li{margin-bottom:4px} ol.rules b{color:var(--txt)}
+.avatar{width:22px;height:22px;border-radius:50%;vertical-align:middle;margin-right:6px}
